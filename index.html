@@ -28,58 +28,79 @@
   .hero h1 em{font-style:normal;color:var(--red);display:block}
   .hero p{margin-top:11px;font-size:13px;line-height:1.5;color:#5E4F49;max-width:32ch}
 
-  .viewport{position:relative;margin:0 14px;border-radius:10px;overflow:hidden;
+  /* ---------- everything happens in here ---------- */
+  .viewport{position:relative;margin:0 14px 14px;border-radius:10px;overflow:hidden;
             background:var(--dark);aspect-ratio:1/1}
   .mirror{position:absolute;inset:0;transform:scaleX(-1)}
   video{width:100%;height:100%;object-fit:cover;display:block}
   #overlay{position:absolute;inset:0;width:100%;height:100%}
-  .curtain{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-           background:var(--dark);color:var(--tan);text-align:center;padding:30px;
-           font-size:12px;line-height:1.6}
-  .cue{position:absolute;left:0;right:0;bottom:0;padding:24px 14px 12px;
-       background:linear-gradient(to top,rgba(28,19,16,.92),transparent);
-       color:var(--cream);font-size:13px;font-weight:600;line-height:1.35;text-align:center}
 
-  /* ---------- processing strip ---------- */
-  .proc{padding:20px 18px 2px;text-align:center}
-  .strip{
-    position:relative;height:46px;border-radius:9px;background:var(--dark);
-    overflow:hidden;display:flex;align-items:center;justify-content:center;
+  /* start curtain */
+  .curtain{
+    position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:18px;
+    background:var(--dark);text-align:center;padding:28px;
+    transition:opacity .35s;
   }
-  .strip .label{
-    position:relative;z-index:2;color:var(--cream);font-size:11px;font-weight:700;
-    letter-spacing:.22em;text-transform:uppercase;
+  .curtain.gone{opacity:0;pointer-events:none}
+  .curtain p{color:var(--tan);font-size:12px;line-height:1.6;max-width:24em}
+  .btn{
+    padding:15px 42px;border:0;border-radius:9px;background:var(--red);
+    color:var(--cream);font-family:var(--sans);font-size:15px;font-weight:700;cursor:pointer;
   }
-  .strip .sweep{
-    position:absolute;top:0;bottom:0;width:38%;z-index:1;
-    background:linear-gradient(90deg,transparent,rgba(213,41,42,.55),transparent);
-    animation:sweep 1.4s linear infinite;opacity:0;transition:opacity .3s;
+  .btn:active{background:var(--red-dark)}
+  .btn:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
+  .btn[disabled]{opacity:.4;cursor:default}
+
+  /* status pill, top of frame */
+  .pill{
+    position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:2;
+    display:none;align-items:center;gap:7px;
+    background:rgba(28,19,16,.78);border-radius:99px;padding:7px 14px;
+    color:var(--cream);font-size:9.5px;font-weight:700;
+    letter-spacing:.18em;text-transform:uppercase;
   }
-  .strip.live .sweep{opacity:1}
-  @keyframes sweep{from{left:-40%}to{left:102%}}
-  .strip.done{background:var(--red)}
-  .strip.done .sweep{display:none}
-  .strip.done .label{font-size:24px;letter-spacing:-.02em;text-transform:none;font-weight:700}
-  .cap{display:block;margin-top:12px;font-size:9.5px;font-weight:700;letter-spacing:.18em;
-       text-transform:uppercase;color:#8C7A72;line-height:1}
+  .pill.on{display:flex}
+  .pill .dot{
+    width:6px;height:6px;border-radius:50%;background:var(--red);
+    animation:pulse 1.1s ease-in-out infinite;
+  }
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.7)}}
 
-  .action{padding:18px 14px 6px}
-  button{width:100%;padding:16px;border:0;border-radius:9px;background:var(--red);
-         color:var(--cream);font-family:var(--sans);font-size:15px;font-weight:700;cursor:pointer}
-  button:active{background:var(--red-dark)}
-  button:focus-visible{outline:3px solid var(--dark);outline-offset:2px}
-  button[disabled]{opacity:.32;cursor:default}
+  /* instruction cue, bottom of frame */
+  .cue{
+    position:absolute;left:0;right:0;bottom:0;z-index:2;padding:26px 14px 13px;
+    background:linear-gradient(to top,rgba(28,19,16,.92),transparent);
+    color:var(--cream);font-size:13.5px;font-weight:600;line-height:1.35;text-align:center;
+    display:none;
+  }
+  .cue.on{display:block}
 
-  .payout{display:none;padding:2px 14px 6px;text-align:center}
-  .payout.show{display:block}
-  .activated{background:var(--dark);color:var(--cream);border-radius:9px;padding:16px 14px}
-  .activated .big{font-size:17px;font-weight:700;letter-spacing:-.01em}
-  .activated .small{margin-top:6px;font-size:11.5px;line-height:1.5;color:var(--tan)}
-  .ref{margin-top:9px;font-size:10px;letter-spacing:.14em;color:#9C8B82;font-weight:700}
+  /* finished state takes over the square */
+  .done-panel{
+    position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:6px;
+    background:var(--red);text-align:center;padding:28px;
+    opacity:0;pointer-events:none;transition:opacity .4s;
+  }
+  .done-panel.show{opacity:1;pointer-events:auto}
+  .done-panel .amt{
+    color:var(--cream);font-size:64px;font-weight:700;letter-spacing:-.04em;line-height:1;
+  }
+  .done-panel .big{color:var(--cream);font-size:16px;font-weight:700;margin-top:8px}
+  .done-panel .small{
+    color:rgba(247,240,225,.85);font-size:12px;line-height:1.5;max-width:24em;margin-top:2px;
+  }
+  .done-panel .ref{
+    margin-top:14px;color:rgba(247,240,225,.6);font-size:9.5px;
+    letter-spacing:.16em;font-weight:700;
+  }
 
-  footer{margin-top:14px;padding:11px 16px;border-top:1px solid var(--tan);
+  footer{padding:11px 16px;border-top:1px solid var(--tan);
          font-size:9px;line-height:1.6;color:#9C8B82}
-  @media(prefers-reduced-motion:reduce){*{transition:none!important}.strip .sweep{animation:none}}
+  @media(prefers-reduced-motion:reduce){
+    *{transition:none!important}.pill .dot{animation:none}
+  }
   @media(max-height:700px){.hero h1{font-size:29px}}
 </style>
 </head>
@@ -105,25 +126,21 @@
       <video id="video" playsinline muted autoplay></video>
       <canvas id="overlay"></canvas>
     </div>
-    <div class="curtain" id="curtain">Camera stays on your phone.<br>Nothing is recorded or sent anywhere.</div>
-    <div class="cue" id="cue" style="display:none"></div>
-  </div>
 
-  <div class="proc">
-    <div class="strip" id="strip"><div class="sweep"></div><span class="label" id="stripLabel">Locked</span></div>
-    <span class="cap" id="cap">$25 pending verification</span>
-  </div>
+    <div class="pill" id="pill"><span class="dot"></span><span id="pillLabel">Scanning</span></div>
+    <div class="cue" id="cue"></div>
 
-  <div class="action" id="action">
-    <button id="primary">Start</button>
-  </div>
-
-  <div class="payout" id="payout">
-    <div class="activated">
-      <div class="big">Gift card activated.</div>
-      <div class="small">The $25 card in your box is live. Use it anywhere that has the meats.</div>
+    <div class="curtain" id="curtain">
+      <p id="curtainCopy">Camera stays on your phone.<br>Nothing is recorded or sent anywhere.</p>
+      <button class="btn" id="primary">Start</button>
     </div>
-    <div class="ref" id="ref">—</div>
+
+    <div class="done-panel" id="donePanel">
+      <div class="amt">$25.00</div>
+      <div class="big">Gift card activated.</div>
+      <div class="small">The card in your box is live. Use it anywhere that has the meats.</div>
+      <div class="ref" id="ref">—</div>
+    </div>
   </div>
 
   <footer>No purchase necessary. Words are edible; the gift card is not. One activation per box. Promotional value only — this is not a stored-value gift card until activated.</footer>
@@ -136,33 +153,24 @@ const video=document.getElementById('video'),
       overlay=document.getElementById('overlay'),
       octx=overlay.getContext('2d'),
       curtain=document.getElementById('curtain'),
+      curtainCopy=document.getElementById('curtainCopy'),
       cue=document.getElementById('cue'),
       primary=document.getElementById('primary'),
-      strip=document.getElementById('strip'),
-      stripLabel=document.getElementById('stripLabel'),
-      capEl=document.getElementById('cap'),
-      actionBox=document.getElementById('action'),
-      payout=document.getElementById('payout');
+      pill=document.getElementById('pill'),
+      pillLabel=document.getElementById('pillLabel'),
+      donePanel=document.getElementById('donePanel');
 
 /* ---------- tuning ---------- */
-const JAW_CHEW_HI=0.22;   // jaw counts as "open" during chewing above this
-const JAW_CHEW_LO=0.10;   // ...and "closed" again below this (hysteresis)
-const CHEWS_NEEDED=6;     // open-close cycles to pass the chew phase
-const JAW_WIDE=0.45;      // "open wide" threshold
-const WIDE_HOLD=0.7;      // seconds mouth must stay wide
-const MERCY_CHEW=14;      // seconds before chew phase passes anyway
-const MERCY_WIDE=12;      // seconds before wide phase passes anyway
+const JAW_CHEW_HI=0.22, JAW_CHEW_LO=0.10, CHEWS_NEEDED=6;
+const JAW_WIDE=0.45, WIDE_HOLD=0.7;
+const MERCY_CHEW=14, MERCY_WIDE=12;
 
 let landmarker=null, modelReady=false, modelFailed=false;
-
 const S={phase:'idle',t:0,jaw:0,jawState:'closed',chews:0,wideT:0,
          mouth:null,faceSeen:0,lastVideoTime:-1};
 
-function setCue(t){cue.style.display='block';cue.innerHTML=t;}
-function setStrip(label,live){
-  stripLabel.textContent=label;
-  strip.classList.toggle('live',!!live);
-}
+function setCue(t){cue.classList.add('on');cue.innerHTML=t;}
+function setPill(t){pill.classList.add('on');pillLabel.textContent=t;}
 
 /* ---------- model ---------- */
 async function loadModel(){
@@ -174,9 +182,7 @@ async function loadModel(){
         modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
         delegate:"GPU"
       },
-      outputFaceBlendshapes:true,
-      runningMode:"VIDEO",
-      numFaces:1
+      outputFaceBlendshapes:true, runningMode:"VIDEO", numFaces:1
     });
     modelReady=true;
   }catch(e){ modelFailed=true; }
@@ -190,15 +196,14 @@ async function start(){
     const stream=await navigator.mediaDevices.getUserMedia({
       video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
     video.srcObject=stream; await video.play();
-    curtain.style.display='none';
+    curtain.classList.add('gone');
     S.phase='find'; S.t=0;
-    primary.textContent='Watching…';
-    setStrip('Scanning',true);
+    setPill('Scanning');
     setCue('Hold the card up, then start eating.');
     requestAnimationFrame(loop);
   }catch(e){
     primary.disabled=false; primary.textContent='Start';
-    curtain.innerHTML='Camera is blocked.<br>Allow it in your browser settings, then tap Start.';
+    curtainCopy.innerHTML='Camera is blocked.<br>Allow it in your browser settings, then tap Start.';
   }
 }
 
@@ -215,9 +220,8 @@ function readFace(now){
   S.faceSeen=Math.min(30,S.faceSeen+1);
 
   const jaw=bs.categories.find(c=>c.categoryName==='jawOpen');
-  if(jaw) S.jaw=S.jaw*0.55+jaw.score*0.45;   // light smoothing
+  if(jaw) S.jaw=S.jaw*0.55+jaw.score*0.45;
 
-  // mouth box from lip landmarks: 61 L, 291 R, 0 top, 17 bottom
   const L=lm[61],R=lm[291],Tp=lm[0],B=lm[17];
   if(L&&R&&Tp&&B){
     const x0=Math.min(L.x,R.x),x1=Math.max(L.x,R.x);
@@ -234,7 +238,6 @@ function draw(){
   octx.setTransform(dpr,0,0,dpr,0,0); octx.clearRect(0,0,W,H);
   if(S.phase==='idle'||S.phase==='done')return;
 
-  // map normalized video coords onto the cover-cropped square
   const vw=video.videoWidth||640, vh=video.videoHeight||480;
   const scale=Math.max(W/vw,H/vh);
   const ox=(W-vw*scale)/2, oy=(H-vh*scale)/2;
@@ -269,18 +272,17 @@ function loop(now){
   if(S.phase==='find'){
     if(S.faceSeen>8 || modelFailed || S.t>5){
       S.phase='chew'; S.t=0; S.chews=0;
-      setStrip('Verifying',true);
+      setPill('Verifying');
       setCue('Eat it. Chew like you mean it.');
     }
   }
   else if(S.phase==='chew'){
-    // count real open-close cycles with hysteresis
     if(S.jawState==='closed' && S.jaw>JAW_CHEW_HI) S.jawState='open';
     else if(S.jawState==='open' && S.jaw<JAW_CHEW_LO){ S.jawState='closed'; S.chews++; }
     if(S.chews===Math.ceil(CHEWS_NEEDED/2)) setCue('Keep going.');
     if(S.chews>=CHEWS_NEEDED || S.t>MERCY_CHEW || modelFailed&&S.t>8){
       S.phase='show'; S.t=0; S.wideT=0;
-      setStrip('Confirming',true);
+      setPill('Confirming');
       setCue('Now open wide. Show us it\u2019s gone.');
     }
   }
@@ -300,16 +302,13 @@ function loop(now){
 function unlock(){
   if(S.phase==='done')return;
   S.phase='done';
-  strip.classList.remove('live'); strip.classList.add('done');
-  stripLabel.textContent='$25.00';
-  capEl.textContent='Activated';
-  cue.style.display='none'; actionBox.style.display='none';
-  payout.classList.add('show');
+  pill.classList.remove('on'); cue.classList.remove('on');
   octx.clearRect(0,0,overlay.width,overlay.height);
-  if(video.srcObject)video.srcObject.getTracks().forEach(t=>t.stop());
   const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';
   for(let i=0;i<6;i++)c+=A[(Math.random()*A.length)|0];
   document.getElementById('ref').textContent='ACTIVATION '+c;
+  donePanel.classList.add('show');
+  if(video.srcObject)video.srcObject.getTracks().forEach(t=>t.stop());
 }
 
 /* ---------- controls ---------- */
