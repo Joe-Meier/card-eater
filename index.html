@@ -29,7 +29,7 @@
   .hero p{margin-top:11px;font-size:13px;line-height:1.5;color:#5E4F49;max-width:32ch}
 
   .viewport{position:relative;margin:0 14px;border-radius:10px;overflow:hidden;
-            background:var(--dark);aspect-ratio:1/1;cursor:pointer}
+            background:var(--dark);aspect-ratio:1/1}
   .mirror{position:absolute;inset:0;transform:scaleX(-1)}
   video{width:100%;height:100%;object-fit:cover;display:block}
   #overlay{position:absolute;inset:0;width:100%;height:100%}
@@ -40,13 +40,26 @@
        background:linear-gradient(to top,rgba(28,19,16,.92),transparent);
        color:var(--cream);font-size:13px;font-weight:600;line-height:1.35;text-align:center}
 
-  .money{padding:20px 18px 2px;text-align:center}
-  .amt{display:flex;justify-content:center;align-items:center;gap:2px;height:66px;
-       font-size:58px;font-weight:700;letter-spacing:-.04em;font-variant-numeric:tabular-nums;line-height:1}
-  .amt .ch{display:inline-block;color:var(--dark);transition:color .18s}
-  .amt .ch.hidden{color:transparent;background:var(--dark);border-radius:3px;margin:0 1px;transform:scaleY(.82)}
-  .amt .ch.rolling{color:var(--red)}
-  .amt.done .ch{color:var(--red)}
+  /* ---------- processing strip ---------- */
+  .proc{padding:20px 18px 2px;text-align:center}
+  .strip{
+    position:relative;height:46px;border-radius:9px;background:var(--dark);
+    overflow:hidden;display:flex;align-items:center;justify-content:center;
+  }
+  .strip .label{
+    position:relative;z-index:2;color:var(--cream);font-size:11px;font-weight:700;
+    letter-spacing:.22em;text-transform:uppercase;
+  }
+  .strip .sweep{
+    position:absolute;top:0;bottom:0;width:38%;z-index:1;
+    background:linear-gradient(90deg,transparent,rgba(213,41,42,.55),transparent);
+    animation:sweep 1.4s linear infinite;opacity:0;transition:opacity .3s;
+  }
+  .strip.live .sweep{opacity:1}
+  @keyframes sweep{from{left:-40%}to{left:102%}}
+  .strip.done{background:var(--red)}
+  .strip.done .sweep{display:none}
+  .strip.done .label{font-size:24px;letter-spacing:-.02em;text-transform:none;font-weight:700}
   .cap{display:block;margin-top:12px;font-size:9.5px;font-weight:700;letter-spacing:.18em;
        text-transform:uppercase;color:#8C7A72;line-height:1}
 
@@ -66,8 +79,8 @@
 
   footer{margin-top:14px;padding:11px 16px;border-top:1px solid var(--tan);
          font-size:9px;line-height:1.6;color:#9C8B82}
-  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-  @media(max-height:700px){.hero h1{font-size:29px}.amt{font-size:47px;height:54px}}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}.strip .sweep{animation:none}}
+  @media(max-height:700px){.hero h1{font-size:29px}}
 </style>
 </head>
 <body>
@@ -87,7 +100,7 @@
     <p>The printed card in your box is edible. It says what you said about us. Finish it on camera and the real gift card underneath it turns on.</p>
   </div>
 
-  <div class="viewport" id="viewport">
+  <div class="viewport">
     <div class="mirror">
       <video id="video" playsinline muted autoplay></video>
       <canvas id="overlay"></canvas>
@@ -96,9 +109,9 @@
     <div class="cue" id="cue" style="display:none"></div>
   </div>
 
-  <div class="money">
-    <div class="amt" id="amount"></div>
-    <span class="cap" id="cap">Locked</span>
+  <div class="proc">
+    <div class="strip" id="strip"><div class="sweep"></div><span class="label" id="stripLabel">Locked</span></div>
+    <span class="cap" id="cap">$25 pending verification</span>
   </div>
 
   <div class="action" id="action">
@@ -116,180 +129,200 @@
   <footer>No purchase necessary. Words are edible; the gift card is not. One activation per box. Promotional value only — this is not a stored-value gift card until activated.</footer>
 </div>
 
-<script>
-(function(){
-  "use strict";
-  var video=document.getElementById('video'),overlay=document.getElementById('overlay'),
-      octx=overlay.getContext('2d'),curtain=document.getElementById('curtain'),
-      cue=document.getElementById('cue'),primary=document.getElementById('primary'),
-      amountEl=document.getElementById('amount'),capEl=document.getElementById('cap'),
-      actionBox=document.getElementById('action'),payout=document.getElementById('payout'),
-      viewport=document.getElementById('viewport');
+<script type="module">
+import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 
-  var work=document.createElement('canvas'); work.width=96; work.height=72;
-  var wctx=work.getContext('2d',{willReadFrequently:true});
+const video=document.getElementById('video'),
+      overlay=document.getElementById('overlay'),
+      octx=overlay.getContext('2d'),
+      curtain=document.getElementById('curtain'),
+      cue=document.getElementById('cue'),
+      primary=document.getElementById('primary'),
+      strip=document.getElementById('strip'),
+      stripLabel=document.getElementById('stripLabel'),
+      capEl=document.getElementById('cap'),
+      actionBox=document.getElementById('action'),
+      payout=document.getElementById('payout');
 
-  var FINAL='$25.00';
-  // ---- demo timeline, in seconds. Tune here if the room needs it faster. ----
-  var T={find:2.4, chew:7.0, beat:1.3, prove:2.6};
+/* ---------- tuning ---------- */
+const JAW_CHEW_HI=0.22;   // jaw counts as "open" during chewing above this
+const JAW_CHEW_LO=0.10;   // ...and "closed" again below this (hysteresis)
+const CHEWS_NEEDED=6;     // open-close cycles to pass the chew phase
+const JAW_WIDE=0.45;      // "open wide" threshold
+const WIDE_HOLD=0.7;      // seconds mouth must stay wide
+const MERCY_CHEW=14;      // seconds before chew phase passes anyway
+const MERCY_WIDE=12;      // seconds before wide phase passes anyway
 
-  var S={phase:'idle',conf:0,t:0,motion:0,prev:null,
-         cx:.5,cy:.5,tx:.5,ty:.5,size:.30,tsize:.30};
+let landmarker=null, modelReady=false, modelFailed=false;
 
-  var cells=[];
-  for(var i=0;i<FINAL.length;i++){
-    var sp=document.createElement('span');
-    sp.className='ch hidden'; sp.textContent=FINAL[i];
-    amountEl.appendChild(sp); cells.push(sp);
-  }
-  var lastRoll=0,rollChar='0';
-  function renderAmount(now){
-    var shown=Math.floor(S.conf/100*FINAL.length);
-    if(now-lastRoll>110){lastRoll=now;rollChar=String((Math.random()*10)|0);}
-    for(var i=0;i<cells.length;i++){
-      var c=cells[i];
-      if(i<shown){c.className='ch';c.textContent=FINAL[i];}
-      else if(i===shown&&S.conf>0){
-        c.className='ch rolling';
-        c.textContent=(FINAL[i]==='$'||FINAL[i]==='.')?FINAL[i]:rollChar;
-      } else {c.className='ch hidden';c.textContent=FINAL[i];}
-    }
-  }
-  renderAmount(0);
-  function setCue(t){cue.style.display='block';cue.innerHTML=t;}
+const S={phase:'idle',t:0,jaw:0,jawState:'closed',chews:0,wideT:0,
+         mouth:null,faceSeen:0,lastVideoTime:-1};
 
-  async function start(){
-    primary.disabled=true; primary.textContent='Opening camera…';
-    try{
-      var stream=await navigator.mediaDevices.getUserMedia({
-        video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
-      video.srcObject=stream; await video.play();
-      curtain.style.display='none';
-      S.phase='find'; S.t=0;
-      primary.textContent='Watching…';
-      capEl.textContent='Scanning';
-      setCue('Hold the card up to the camera.');
-      requestAnimationFrame(loop);
-    }catch(e){
-      primary.disabled=false; primary.textContent='Start';
-      curtain.innerHTML='Camera is blocked.<br>Allow it in your browser settings, then tap Start.';
-    }
-  }
+function setCue(t){cue.style.display='block';cue.innerHTML=t;}
+function setStrip(label,live){
+  stripLabel.textContent=label;
+  strip.classList.toggle('live',!!live);
+}
 
-  /* motion only — nothing to calibrate, nothing to get wrong */
-  function analyse(){
-    var w=work.width,h=work.height;
-    wctx.drawImage(video,0,0,w,h);
-    var px=wctx.getImageData(0,0,w,h).data;
-    var gray=new Uint8Array(w*h),total=0,sx=0,sy=0,wsum=0,idx=0;
-    for(var y=0;y<h;y++)for(var x=0;x<w;x++,idx++){
-      var p=idx*4,lum=(px[p]+px[p+1]+px[p+2])/3;
-      gray[idx]=lum;
-      if(S.prev){
-        var d=Math.abs(lum-S.prev[idx]);
-        if(d>14){total+=d;sx+=x*d;sy+=y*d;wsum+=d;}
-      }
-    }
-    S.prev=gray;
-    S.motion=S.motion*.72+(total/(w*h)/255)*.28;
-    if(wsum>800){ S.tx=(sx/wsum)/w; S.ty=(sy/wsum)/h; }
-    S.cx+=(S.tx-S.cx)*.14; S.cy+=(S.ty-S.cy)*.14;   // glide, don't twitch
-    S.size+=(S.tsize-S.size)*.09;
-  }
-
-  function draw(){
-    var W=overlay.clientWidth,H=overlay.clientHeight,dpr=window.devicePixelRatio||1;
-    if(overlay.width!==W*dpr){overlay.width=W*dpr;overlay.height=H*dpr;}
-    octx.setTransform(dpr,0,0,dpr,0,0); octx.clearRect(0,0,W,H);
-    if(S.phase==='idle'||S.phase==='done')return;
-    if(S.phase==='beat'||S.phase==='prove'){ box(W*.30,H*.32,W*.40,H*.44,true); return; }
-    var rw=W*S.size, rh=rw*.74;
-    var x=Math.max(4,Math.min(W-rw-4,S.cx*W-rw/2));
-    var y=Math.max(4,Math.min(H-rh-4,S.cy*H-rh/2));
-    box(x,y,rw,rh,S.phase==='find');
-  }
-  function box(x,y,w,h,dashed){
-    var c=Math.min(15,w*.22);
-    octx.strokeStyle='#F7F0E1';octx.lineCap='round';
-    if(dashed){octx.save();octx.setLineDash([6,6]);octx.lineWidth=2;
-               octx.strokeRect(x,y,w,h);octx.restore();}
-    octx.lineWidth=3;octx.beginPath();
-    [[x,y,1,1],[x+w,y,-1,1],[x,y+h,1,-1],[x+w,y+h,-1,-1]].forEach(function(p){
-      octx.moveTo(p[0]+p[2]*c,p[1]);octx.lineTo(p[0],p[1]);octx.lineTo(p[0],p[1]+p[3]*c);
+/* ---------- model ---------- */
+async function loadModel(){
+  try{
+    const vision=await FilesetResolver.forVisionTasks(
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+    landmarker=await FaceLandmarker.createFromOptions(vision,{
+      baseOptions:{
+        modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+        delegate:"GPU"
+      },
+      outputFaceBlendshapes:true,
+      runningMode:"VIDEO",
+      numFaces:1
     });
-    octx.stroke();
-  }
+    modelReady=true;
+  }catch(e){ modelFailed=true; }
+}
+loadModel();
 
-  var last=performance.now();
-  function loop(now){
-    var dt=Math.min(.1,(now-last)/1000); last=now;
-    if(S.phase==='idle'||S.phase==='done')return;
-    analyse(); S.t+=dt;
-    var m=Math.min(1,S.motion/1.8);   // real movement, used only as a speed-up
-
-    if(S.phase==='find'){
-      S.tsize=.34;
-      if(S.t>T.find*(1-m*.45)){
-        S.phase='chew'; S.t=0; S.tsize=.26;
-        capEl.textContent='Unlocking'; setCue('Eat it. Chew like you mean it.');
-      }
-    }
-    else if(S.phase==='chew'){
-      S.tsize=Math.max(.14,.26-(S.t/T.chew)*.13);
-      S.conf=Math.min(70,(S.t/T.chew)*70*(1+m*.5));
-      if(S.t>2.2&&S.conf>34&&S.conf<38) setCue('Keep going.');
-      if(S.conf>=70){
-        S.phase='beat'; S.t=0; S.conf=70;
-        capEl.textContent='Show us'; setCue('Open up. Show the camera it\u2019s gone.');
-      }
-    }
-    else if(S.phase==='beat'){
-      if(S.t>T.beat){ S.phase='prove'; S.t=0; }
-    }
-    else if(S.phase==='prove'){
-      S.conf=Math.min(100,70+(S.t/T.prove)*30*(1+m*.6));
-      if(S.conf>=100){ draw(); return unlock(); }
-    }
-
-    draw(); renderAmount(now);
+/* ---------- camera ---------- */
+async function start(){
+  primary.disabled=true; primary.textContent='Opening camera…';
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+    video.srcObject=stream; await video.play();
+    curtain.style.display='none';
+    S.phase='find'; S.t=0;
+    primary.textContent='Watching…';
+    setStrip('Scanning',true);
+    setCue('Hold the card up, then start eating.');
     requestAnimationFrame(loop);
+  }catch(e){
+    primary.disabled=false; primary.textContent='Start';
+    curtain.innerHTML='Camera is blocked.<br>Allow it in your browser settings, then tap Start.';
+  }
+}
+
+/* ---------- per-frame face read ---------- */
+function readFace(now){
+  if(!modelReady||!landmarker) return;
+  if(video.currentTime===S.lastVideoTime) return;
+  S.lastVideoTime=video.currentTime;
+  let res;
+  try{ res=landmarker.detectForVideo(video,now); }catch(e){ return; }
+  const lm=res.faceLandmarks&&res.faceLandmarks[0];
+  const bs=res.faceBlendshapes&&res.faceBlendshapes[0];
+  if(!lm||!bs){ S.faceSeen=Math.max(0,S.faceSeen-1); S.mouth=null; return; }
+  S.faceSeen=Math.min(30,S.faceSeen+1);
+
+  const jaw=bs.categories.find(c=>c.categoryName==='jawOpen');
+  if(jaw) S.jaw=S.jaw*0.55+jaw.score*0.45;   // light smoothing
+
+  // mouth box from lip landmarks: 61 L, 291 R, 0 top, 17 bottom
+  const L=lm[61],R=lm[291],Tp=lm[0],B=lm[17];
+  if(L&&R&&Tp&&B){
+    const x0=Math.min(L.x,R.x),x1=Math.max(L.x,R.x);
+    const y0=Math.min(Tp.y,B.y),y1=Math.max(Tp.y,B.y);
+    const padX=(x1-x0)*0.45, padY=(y1-y0)*0.85+0.015;
+    S.mouth={x:x0-padX,y:y0-padY,w:(x1-x0)+padX*2,h:(y1-y0)+padY*2};
+  }
+}
+
+/* ---------- overlay ---------- */
+function draw(){
+  const W=overlay.clientWidth,H=overlay.clientHeight,dpr=window.devicePixelRatio||1;
+  if(overlay.width!==W*dpr){overlay.width=W*dpr;overlay.height=H*dpr;}
+  octx.setTransform(dpr,0,0,dpr,0,0); octx.clearRect(0,0,W,H);
+  if(S.phase==='idle'||S.phase==='done')return;
+
+  // map normalized video coords onto the cover-cropped square
+  const vw=video.videoWidth||640, vh=video.videoHeight||480;
+  const scale=Math.max(W/vw,H/vh);
+  const ox=(W-vw*scale)/2, oy=(H-vh*scale)/2;
+
+  if(S.mouth&&S.faceSeen>4){
+    const x=ox+S.mouth.x*vw*scale, y=oy+S.mouth.y*vh*scale;
+    const w=S.mouth.w*vw*scale, h=S.mouth.h*vh*scale;
+    box(x,y,w,h,S.phase==='show');
+  } else {
+    box(W*.30,H*.30,W*.40,H*.44,true);
+  }
+}
+function box(x,y,w,h,dashed){
+  const c=Math.min(15,w*.22);
+  octx.strokeStyle='#F7F0E1';octx.lineCap='round';
+  if(dashed){octx.save();octx.setLineDash([6,6]);octx.lineWidth=2;
+             octx.strokeRect(x,y,w,h);octx.restore();}
+  octx.lineWidth=3;octx.beginPath();
+  [[x,y,1,1],[x+w,y,-1,1],[x,y+h,1,-1],[x+w,y+h,-1,-1]].forEach(p=>{
+    octx.moveTo(p[0]+p[2]*c,p[1]);octx.lineTo(p[0],p[1]);octx.lineTo(p[0],p[1]+p[3]*c);
+  });
+  octx.stroke();
+}
+
+/* ---------- state machine ---------- */
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(.1,(now-last)/1000); last=now;
+  if(S.phase==='idle'||S.phase==='done')return;
+  readFace(now); S.t+=dt;
+
+  if(S.phase==='find'){
+    if(S.faceSeen>8 || modelFailed || S.t>5){
+      S.phase='chew'; S.t=0; S.chews=0;
+      setStrip('Verifying',true);
+      setCue('Eat it. Chew like you mean it.');
+    }
+  }
+  else if(S.phase==='chew'){
+    // count real open-close cycles with hysteresis
+    if(S.jawState==='closed' && S.jaw>JAW_CHEW_HI) S.jawState='open';
+    else if(S.jawState==='open' && S.jaw<JAW_CHEW_LO){ S.jawState='closed'; S.chews++; }
+    if(S.chews===Math.ceil(CHEWS_NEEDED/2)) setCue('Keep going.');
+    if(S.chews>=CHEWS_NEEDED || S.t>MERCY_CHEW || modelFailed&&S.t>8){
+      S.phase='show'; S.t=0; S.wideT=0;
+      setStrip('Confirming',true);
+      setCue('Now open wide. Show us it\u2019s gone.');
+    }
+  }
+  else if(S.phase==='show'){
+    if(S.jaw>JAW_WIDE) S.wideT+=dt;
+    else S.wideT=Math.max(0,S.wideT-dt*1.5);
+    if(S.wideT>=WIDE_HOLD || S.t>MERCY_WIDE || modelFailed&&S.t>4){
+      draw(); return unlock();
+    }
   }
 
-  function unlock(){
-    if(S.phase==='done')return;
-    S.phase='done'; S.conf=100;
-    cells.forEach(function(c,i){c.className='ch';c.textContent=FINAL[i];});
-    amountEl.classList.add('done');
-    capEl.textContent='Activated';
-    cue.style.display='none'; actionBox.style.display='none';
-    payout.classList.add('show');
-    octx.clearRect(0,0,overlay.width,overlay.height);
-    if(video.srcObject)video.srcObject.getTracks().forEach(function(t){t.stop();});
-    var A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',c='';
-    for(var i=0;i<6;i++)c+=A[(Math.random()*A.length)|0];
-    document.getElementById('ref').textContent='ACTIVATION '+c;
-  }
+  draw();
+  requestAnimationFrame(loop);
+}
 
-  primary.addEventListener('click',function(){ if(S.phase==='idle')start(); });
-  // tap the video to jump the current stage — invisible to the room
-  viewport.addEventListener('click',function(){
-    if(S.phase==='find'){S.t=99;}
-    else if(S.phase==='chew'){S.conf=70;S.phase='beat';S.t=0;
-      capEl.textContent='Show us';setCue('Open up. Show the camera it\u2019s gone.');}
-    else if(S.phase==='beat'){S.t=99;}
-    else if(S.phase==='prove'){unlock();}
-  });
-  var taps=0,tt;
-  document.getElementById('mark').addEventListener('click',function(e){
-    e.stopPropagation();
-    clearTimeout(tt);taps++;tt=setTimeout(function(){taps=0;},900);
-    if(taps>=5)unlock();
-  });
-  window.addEventListener('keydown',function(e){
-    if(e.key==='u')unlock();
-    if(e.key==='r')location.reload();
-  });
-})();
+/* ---------- unlock ---------- */
+function unlock(){
+  if(S.phase==='done')return;
+  S.phase='done';
+  strip.classList.remove('live'); strip.classList.add('done');
+  stripLabel.textContent='$25.00';
+  capEl.textContent='Activated';
+  cue.style.display='none'; actionBox.style.display='none';
+  payout.classList.add('show');
+  octx.clearRect(0,0,overlay.width,overlay.height);
+  if(video.srcObject)video.srcObject.getTracks().forEach(t=>t.stop());
+  const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';
+  for(let i=0;i<6;i++)c+=A[(Math.random()*A.length)|0];
+  document.getElementById('ref').textContent='ACTIVATION '+c;
+}
+
+/* ---------- controls ---------- */
+primary.addEventListener('click',()=>{ if(S.phase==='idle')start(); });
+let taps=0,tt;
+document.getElementById('mark').addEventListener('click',()=>{
+  clearTimeout(tt);taps++;tt=setTimeout(()=>{taps=0;},900);
+  if(taps>=5)unlock();
+});
+addEventListener('keydown',e=>{
+  if(e.key==='u')unlock();
+  if(e.key==='r')location.reload();
+});
 </script>
 </body>
 </html>
