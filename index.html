@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Eat This Card</title>
+<title>Eat Your Words</title>
 <style>
   :root{
     --red:#D5292A;
@@ -27,14 +27,9 @@
   }
 
   /* ---------- brand bar ---------- */
-  .brandbar{
-    background:var(--red);padding:12px 16px;
-    display:flex;align-items:center;gap:10px;
-  }
+  .brandbar{background:var(--red);padding:12px 16px;display:flex;align-items:center;gap:10px}
   .hat{width:34px;height:22px;flex-shrink:0;cursor:default}
-  .brandbar .wm{
-    color:var(--cream);font-size:15px;font-weight:700;letter-spacing:-.02em;
-  }
+  .brandbar .wm{color:var(--cream);font-size:15px;font-weight:700;letter-spacing:-.02em}
   .brandbar .tag{
     margin-left:auto;color:rgba(247,240,225,.72);
     font-size:9px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
@@ -42,14 +37,9 @@
 
   /* ---------- hero ---------- */
   .hero{padding:22px 18px 16px}
-  .hero h1{
-    font-size:35px;line-height:.94;font-weight:700;letter-spacing:-.035em;
-    text-transform:uppercase;
-  }
+  .hero h1{font-size:35px;line-height:.94;font-weight:700;letter-spacing:-.035em;text-transform:uppercase}
   .hero h1 em{font-style:normal;color:var(--red);display:block}
-  .hero p{
-    margin-top:10px;font-size:13px;line-height:1.45;color:#5E4F49;max-width:30ch;
-  }
+  .hero p{margin-top:11px;font-size:13px;line-height:1.5;color:#5E4F49;max-width:32ch}
 
   /* ---------- camera ---------- */
   .viewport{
@@ -65,31 +55,36 @@
     font-size:12px;line-height:1.6;
   }
   .cue{
-    position:absolute;left:0;right:0;bottom:0;padding:22px 14px 11px;
-    background:linear-gradient(to top,rgba(28,19,16,.9),transparent);
-    color:var(--cream);font-size:12.5px;font-weight:600;line-height:1.35;
+    position:absolute;left:0;right:0;bottom:0;padding:24px 14px 12px;
+    background:linear-gradient(to top,rgba(28,19,16,.92),transparent);
+    color:var(--cream);font-size:13px;font-weight:600;line-height:1.35;
     text-align:center;letter-spacing:-.005em;
   }
 
   /* ---------- the money ---------- */
-  .money{padding:20px 18px 4px;text-align:center}
-  .money .amt{
-    font-size:62px;font-weight:700;letter-spacing:-.045em;line-height:1.15;
-    min-height:72px;display:block;
-    font-variant-numeric:tabular-nums;color:var(--dark);
+  .money{padding:20px 18px 2px;text-align:center}
+  .amt{
+    display:flex;justify-content:center;align-items:center;gap:2px;
+    height:66px;font-size:58px;font-weight:700;letter-spacing:-.04em;
+    font-variant-numeric:tabular-nums;line-height:1;
   }
-  .money .amt.live{color:var(--red)}
-  .money .cap{
-    display:block;margin-top:10px;font-size:9.5px;font-weight:700;letter-spacing:.18em;
-    text-transform:uppercase;color:#8C7A72;line-height:1;
+  .amt .ch{display:inline-block;color:var(--dark);transition:color .18s}
+  .amt .ch.hidden{
+    color:transparent;background:var(--dark);border-radius:3px;
+    margin:0 1px;transform:scaleY(.82);
+  }
+  .amt .ch.rolling{color:var(--red)}
+  .amt.done .ch{color:var(--red)}
+  .cap{
+    display:block;margin-top:12px;font-size:9.5px;font-weight:700;
+    letter-spacing:.18em;text-transform:uppercase;color:#8C7A72;line-height:1;
   }
 
   /* ---------- action ---------- */
-  .action{padding:16px 14px 6px}
+  .action{padding:18px 14px 6px}
   button{
     width:100%;padding:16px;border:0;border-radius:9px;background:var(--red);
-    color:var(--cream);font-family:var(--sans);font-size:15px;font-weight:700;
-    letter-spacing:.01em;cursor:pointer;
+    color:var(--cream);font-family:var(--sans);font-size:15px;font-weight:700;cursor:pointer;
   }
   button:active{background:var(--red-dark)}
   button:focus-visible{outline:3px solid var(--dark);outline-offset:2px}
@@ -98,38 +93,41 @@
   /* ---------- payout ---------- */
   .payout{display:none;padding:2px 14px 6px;text-align:center}
   .payout.show{display:block}
-  .code{
-    background:var(--dark);color:var(--cream);border-radius:9px;padding:15px;
-    font-size:21px;font-weight:700;letter-spacing:.16em;font-variant-numeric:tabular-nums;
+  .activated{
+    background:var(--dark);color:var(--cream);border-radius:9px;padding:16px 14px;
   }
-  .payout .sub{margin-top:9px;font-size:12px;color:#5E4F49;line-height:1.45}
+  .activated .big{font-size:17px;font-weight:700;letter-spacing:-.01em}
+  .activated .small{
+    margin-top:6px;font-size:11.5px;line-height:1.5;color:var(--tan);
+  }
+  .ref{
+    margin-top:9px;font-size:10px;letter-spacing:.14em;color:#9C8B82;font-weight:700;
+  }
 
   footer{
     margin-top:14px;padding:11px 16px;border-top:1px solid var(--tan);
     font-size:9px;line-height:1.6;color:#9C8B82;
   }
-  @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-  @media(max-height:680px){.hero h1{font-size:29px}.money .amt{font-size:50px}}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  @media(max-height:700px){.hero h1{font-size:29px}.amt{font-size:47px;height:54px}}
 </style>
 </head>
 <body>
 <div class="card">
 
   <div class="brandbar">
-    <!-- placeholder mark — swap for the real lockup asset -->
-    <svg class="hat" id="mark" viewBox="0 0 68 44" aria-label="Brand mark placeholder">
-      <path d="M12 34c-4 0-8-1-10-3 3-1 6-3 7-6 1-4 2-9 4-14 2-6 7-9 14-9h14c7 0 12 3 14 9 2 5 3 10 4 14 1 3 4 5 7 6-2 2-6 3-10 3z"
-            fill="#F7F0E1"/>
-      <path d="M18 26c4 2 10 3 16 3s12-1 16-3c1 3 1 5 1 7-5 2-11 3-17 3s-12-1-17-3c0-2 0-4 1-7z"
-            fill="#D5292A" opacity=".9"/>
+    <!-- placeholder mark — swap for the real lockup -->
+    <svg class="hat" id="mark" viewBox="0 0 68 44" aria-label="Brand mark">
+      <path d="M12 34c-4 0-8-1-10-3 3-1 6-3 7-6 1-4 2-9 4-14 2-6 7-9 14-9h14c7 0 12 3 14 9 2 5 3 10 4 14 1 3 4 5 7 6-2 2-6 3-10 3z" fill="#F7F0E1"/>
+      <path d="M18 26c4 2 10 3 16 3s12-1 16-3c1 3 1 5 1 7-5 2-11 3-17 3s-12-1-17-3c0-2 0-4 1-7z" fill="#D5292A" opacity=".9"/>
     </svg>
     <span class="wm">Arby's</span>
-    <span class="tag">$25 Card</span>
+    <span class="tag">Eat Your Words</span>
   </div>
 
   <div class="hero">
-    <h1>Eat this card.<em>Get $25.</em></h1>
-    <p>We're serious. The card is edible. The camera has to watch you finish it.</p>
+    <h1>Eat your words.<em>Get $25.</em></h1>
+    <p>The printed card in your box is edible. It says what you said about us. Finish it on camera and the real gift card underneath it turns on.</p>
   </div>
 
   <div class="viewport">
@@ -142,8 +140,8 @@
   </div>
 
   <div class="money">
-    <div class="amt" id="amount">$██.██</div>
-    <div class="cap" id="cap">Locked</div>
+    <div class="amt" id="amount"></div>
+    <span class="cap" id="cap">Locked</span>
   </div>
 
   <div class="action" id="action">
@@ -151,11 +149,14 @@
   </div>
 
   <div class="payout" id="payout">
-    <div class="code" id="code">—</div>
-    <div class="sub">Show this at the counter. Good for $25 of meats.</div>
+    <div class="activated">
+      <div class="big">Gift card activated.</div>
+      <div class="small">The $25 card in your box is live. Use it anywhere that has the meats.</div>
+    </div>
+    <div class="ref" id="ref">—</div>
   </div>
 
-  <footer>No purchase necessary. One card per person. Card is void once eaten, which is the point. Not a gift card; promotional value only.</footer>
+  <footer>No purchase necessary. Words are edible; the gift card is not. One activation per box. Promotional value only — this is not a stored-value gift card until activated.</footer>
 </div>
 
 <script>
@@ -176,15 +177,43 @@
   work.width=128; work.height=96;
   var wctx=work.getContext('2d',{willReadFrequently:true});
 
-  var FINAL='$25.00', GLYPH='█▓▒░8503';
+  var FINAL='$25.00';
   var S={phase:'idle',target:null,mass:0,peak:0,motion:0,conf:0,
-         acquiredAt:0,prev:null,cx:.5,cy:.5,seen:0};
+         prev:null,cx:.5,cy:.5,seen:0,chewT:0,chewAcc:0,
+         dark:0,darkBase:-1,openT:0,openHold:0,enteredOpen:0};
+
+  /* ---------- amount: real DOM cells, no glyph roulette ---------- */
+  var cells=[];
+  (function build(){
+    for(var i=0;i<FINAL.length;i++){
+      var s=document.createElement('span');
+      s.className='ch hidden'; s.textContent=FINAL[i];
+      amountEl.appendChild(s); cells.push(s);
+    }
+  })();
+  var lastRoll=0, rollChar='0';
+  function renderAmount(now){
+    var shown=Math.floor(S.conf/100*FINAL.length);
+    if(now-lastRoll>110){ lastRoll=now; rollChar=String((Math.random()*10)|0); }
+    for(var i=0;i<cells.length;i++){
+      var c=cells[i];
+      if(i<shown){
+        c.className='ch'; c.textContent=FINAL[i];
+      } else if(i===shown && S.conf>0){
+        c.className='ch rolling';
+        c.textContent=(FINAL[i]==='$'||FINAL[i]==='.') ? FINAL[i] : rollChar;
+      } else {
+        c.className='ch hidden'; c.textContent=FINAL[i];
+      }
+    }
+  }
+  renderAmount(0);
 
   function setCue(t){cue.style.display='block';cue.innerHTML=t;}
 
   /* ---------- camera ---------- */
   async function start(){
-    primary.disabled=true;primary.textContent='Opening camera…';
+    primary.disabled=true; primary.textContent='Opening camera…';
     try{
       var stream=await navigator.mediaDevices.getUserMedia({
         video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
@@ -196,7 +225,6 @@
       requestAnimationFrame(loop);
     }catch(e){
       primary.disabled=false; primary.textContent='Start';
-      setCue('Turn on camera access in your browser settings to keep going.');
       curtain.innerHTML='Camera is blocked.<br>Allow it in your browser settings, then tap Start.';
     }
   }
@@ -216,20 +244,37 @@
     setCue('Now show it to the camera.');
   }
 
+  /* ---------- analysis ---------- */
   function analyse(){
     var w=work.width,h=work.height;
     wctx.drawImage(video,0,0,w,h);
     var px=wctx.getImageData(0,0,w,h).data;
-    var hits=0,sx=0,sy=0,motion=0,idx=0,gray=new Uint8Array(w*h);
-    for(var y=0;y<h;y++)for(var x=0;x<w;x++,idx++){
-      var p=idx*4,r=px[p],g=px[p+1],b=px[p+2],lum=(r+g+b)/3;
-      gray[idx]=lum;
-      if(S.prev)motion+=Math.abs(lum-S.prev[idx]);
-      if(S.target){
-        var s=r+g+b+1,dr=r/s-S.target.r,dg=g/s-S.target.g;
-        if(dr*dr+dg*dg<0.0026 && Math.abs(lum-S.target.lum)/255<0.34){hits++;sx+=x;sy+=y;}
+    var hits=0,sx=0,sy=0,motion=0,idx=0,sumLum=0;
+    var gray=new Uint8Array(w*h);
+
+    var mx0=(w*.28)|0,mx1=(w*.72)|0,my0=(h*.34)|0,my1=(h*.82)|0;
+    var darkHits=0,darkTotal=(mx1-mx0)*(my1-my0);
+
+    for(var y=0;y<h;y++){
+      for(var x=0;x<w;x++,idx++){
+        var p=idx*4,r=px[p],g=px[p+1],b=px[p+2],lum=(r+g+b)/3;
+        gray[idx]=lum; sumLum+=lum;
+        if(S.prev)motion+=Math.abs(lum-S.prev[idx]);
+        if(S.target){
+          var s=r+g+b+1,dr=r/s-S.target.r,dg=g/s-S.target.g;
+          if(dr*dr+dg*dg<0.0026 && Math.abs(lum-S.target.lum)/255<0.34){hits++;sx+=x;sy+=y;}
+        }
       }
     }
+    var avg=sumLum/(w*h);
+    // dark cavity pass over the mouth region only
+    for(var yy=my0;yy<my1;yy++){
+      for(var xx=mx0;xx<mx1;xx++){
+        var L=gray[yy*w+xx];
+        if(L<avg*0.46 && L<96) darkHits++;
+      }
+    }
+    S.dark=darkHits/darkTotal;
     S.prev=gray;
     S.motion=S.motion*.6+(motion/(w*h)/255)*.4;
     S.mass=hits/(w*h);
@@ -237,15 +282,15 @@
     return hits;
   }
 
+  /* ---------- overlay ---------- */
   function draw(hits){
     var W=overlay.clientWidth,H=overlay.clientHeight,dpr=window.devicePixelRatio||1;
     if(overlay.width!==W*dpr){overlay.width=W*dpr;overlay.height=H*dpr;}
     octx.setTransform(dpr,0,0,dpr,0,0);
     octx.clearRect(0,0,W,H);
-    if(S.phase==='calibrate'){
-      box(W*.28,H*.28,W*.44,H*.44,true); return;
-    }
-    if(hits>60){
+    if(S.phase==='calibrate'){ box(W*.28,H*.28,W*.44,H*.44,true); return; }
+    if(S.phase==='open'){ box(W*.30,H*.34,W*.40,H*.42,true); return; }
+    if(hits>60 && (S.phase==='present'||S.phase==='chew')){
       var s=Math.min(.6,Math.max(.18,Math.sqrt(S.mass)*1.5));
       var rw=W*s,rh=rw*.7;
       box(S.cx*W-rw/2,S.cy*H-rh/2,rw,rh,false);
@@ -253,68 +298,81 @@
   }
   function box(x,y,w,h,dashed){
     var c=Math.min(15,w*.22);
-    octx.strokeStyle='#F7F0E1';octx.lineWidth=3;octx.lineCap='round';
+    octx.strokeStyle='#F7F0E1';octx.lineCap='round';
     if(dashed){
       octx.save();octx.setLineDash([6,6]);octx.lineWidth=2;
       octx.strokeRect(x,y,w,h);octx.restore();
     }
-    octx.beginPath();
+    octx.lineWidth=3;octx.beginPath();
     [[x,y,1,1],[x+w,y,-1,1],[x,y+h,1,-1],[x+w,y+h,-1,-1]].forEach(function(p){
       octx.moveTo(p[0]+p[2]*c,p[1]);octx.lineTo(p[0],p[1]);octx.lineTo(p[0],p[1]+p[3]*c);
     });
     octx.stroke();
   }
 
-  /* the money is the meter */
-  function render(){
-    var shown=Math.floor(S.conf/100*FINAL.length),out='';
-    for(var i=0;i<FINAL.length;i++){
-      out += i<shown ? FINAL[i] : GLYPH[(Math.random()*GLYPH.length)|0];
-    }
-    amountEl.textContent=out;
-    amountEl.classList.toggle('live',S.conf>0);
-  }
-
+  /* ---------- loop ---------- */
   var last=performance.now();
   function loop(now){
     var dt=Math.min(.1,(now-last)/1000); last=now;
     if(S.phase==='idle'||S.phase==='done')return;
     var hits=analyse(); draw(hits);
 
+    // 1 — acquire the card
     if(S.phase==='present'){
       if(S.mass>.012){
         S.seen++; if(S.mass>S.peak)S.peak=S.mass;
-        if(S.seen>10){S.phase='track';S.acquiredAt=now;setCue('Eat it. Chew like you mean it.');}
+        if(S.seen>10){S.phase='chew';S.chewT=now;setCue('Eat it. Chew like you mean it.');}
       } else S.seen=Math.max(0,S.seen-1);
     }
 
-    if(S.phase==='track'){
+    // 2 — card leaves frame + jaw moves → fills to 70%
+    if(S.phase==='chew'){
       if(S.mass>S.peak)S.peak=S.mass;
       var gone=1-Math.min(1,S.mass/(S.peak*.55+1e-4));
       var chew=Math.min(1,S.motion/2.4);
-      var rate=gone>.45 ? 16+chew*44 : (gone>.2 ? 5 : 0);
-      if(now-S.acquiredAt>14000) rate=Math.max(rate,9);   // never fail an honest eater
-      S.conf=Math.min(100,S.conf+rate*dt);
-      if(S.conf>55&&S.conf<58) setCue('Keep going.');
-      if(S.conf>=100) return unlock();
+      var rate=gone>.45 ? 14+chew*30 : (gone>.2 ? 4 : 0);
+      if(now-S.chewT>16000) rate=Math.max(rate,8);      // never fail an honest eater
+      S.conf=Math.min(70,S.conf+rate*dt);
+      if(gone>.45) S.chewAcc+=dt;
+      if(S.conf>=70 || S.chewAcc>7){
+        S.conf=70; S.phase='open'; S.enteredOpen=now; S.darkBase=-1; S.openHold=0;
+        capEl.textContent='Show us';
+        setCue('Open up. Show the camera it\u2019s gone.');
+      }
     }
-    render();
+
+    // 3 — open mouth, empty → greenlight
+    if(S.phase==='open'){
+      if(S.darkBase<0){
+        if(now-S.enteredOpen>500) S.darkBase=S.dark;    // baseline the room, not the mouth
+      } else {
+        var opened = S.dark > S.darkBase+0.042;
+        var clean  = S.mass < 0.010;                    // no card left in frame
+        if(opened&&clean) S.openHold+=dt; else S.openHold=Math.max(0,S.openHold-dt*1.6);
+        if(S.openHold>0.55) S.conf=Math.min(100,S.conf+70*dt);
+        else if(now-S.enteredOpen>14000) S.conf=Math.min(100,S.conf+22*dt);
+        if(S.conf>=100) return unlock();
+      }
+    }
+
+    renderAmount(now);
     requestAnimationFrame(loop);
   }
 
+  /* ---------- unlock ---------- */
   function unlock(){
     if(S.phase==='done')return;
     S.phase='done'; S.conf=100;
-    amountEl.textContent=FINAL; amountEl.classList.add('live');
-    capEl.textContent='Unlocked';
+    cells.forEach(function(c,i){c.className='ch';c.textContent=FINAL[i];});
+    amountEl.classList.add('done');
+    capEl.textContent='Activated';
     cue.style.display='none';
     actionBox.style.display='none';
     payout.classList.add('show');
     if(video.srcObject)video.srcObject.getTracks().forEach(function(t){t.stop();});
-    var A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',c='ARBY-';
-    for(var i=0;i<4;i++)c+=A[(Math.random()*A.length)|0];
-    c+='-'; for(var j=0;j<4;j++)c+=A[(Math.random()*A.length)|0];
-    document.getElementById('code').textContent=c;
+    var A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',c='';
+    for(var i=0;i<6;i++)c+=A[(Math.random()*A.length)|0];
+    document.getElementById('ref').textContent='ACTIVATION '+c;
   }
 
   primary.addEventListener('click',function(){
